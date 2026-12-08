@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toast } from '../../../core/services/toast';
 import { UsuariosApi } from '../../../core/services/usuarios';
 import { Auth } from '../../../core/services/auth';
 import { Usuario } from '../../../core/models/usuario';
@@ -23,7 +23,7 @@ import { Confirmar, DatosConfirmar } from '../components/confirmar/confirmar';
 export class Usuarios {
   private readonly api = inject(UsuariosApi);
   private readonly dialog = inject(MatDialog);
-  private readonly snack = inject(MatSnackBar);
+  private readonly toast = inject(Toast);
   protected readonly yo = inject(Auth).usuario;
 
   protected readonly columnas = ['nombre', 'usuario', 'correo', 'rol', 'acciones'];
@@ -35,7 +35,7 @@ export class Usuarios {
       .afterClosed()
       .subscribe((guardado) => {
         if (guardado) {
-          this.snack.open(usuario ? 'Usuario actualizado' : 'Usuario creado', 'OK', { duration: 3000 });
+          this.toast.exito(usuario ? 'Usuario actualizado' : 'Usuario creado');
           this.usuarios.reload();
         }
       });
@@ -51,10 +51,10 @@ export class Usuarios {
         if (!ok) return;
         this.api.eliminar(usuario.id).subscribe({
           next: () => {
-            this.snack.open('Usuario eliminado', 'OK', { duration: 3000 });
+            this.toast.exito('Usuario eliminado');
             this.usuarios.reload();
           },
-          error: (e) => this.snack.open(mensajeError(e), 'Cerrar', { duration: 5000 }),
+          error: (e) => this.toast.error(mensajeError(e)),
         });
       });
   }

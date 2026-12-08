@@ -10,7 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toast } from '../../../core/services/toast';
 import { CatalogosApi } from '../../../core/services/catalogos';
 import { mensajeError } from '../../../core/api';
 import { PaginadorEs } from '../../../core/paginador-es';
@@ -42,7 +42,7 @@ const COLUMNAS: Record<Nivel, string[]> = {
 export class Lineas {
   private readonly api = inject(CatalogosApi);
   private readonly dialog = inject(MatDialog);
-  private readonly snack = inject(MatSnackBar);
+  private readonly toast = inject(Toast);
 
   protected readonly niveles = NIVELES;
   protected readonly nivel = signal<Nivel>('matrices');
@@ -123,7 +123,7 @@ export class Lineas {
       .afterClosed()
       .subscribe((guardado) => {
         if (guardado) {
-          this.snack.open(registro ? 'Línea actualizada' : 'Línea creada', 'OK', { duration: 3000 });
+          this.toast.exito(registro ? 'Línea actualizada' : 'Línea creada');
           this.recursos[nivel].reload();
         }
       });
@@ -140,10 +140,10 @@ export class Lineas {
         if (!ok) return;
         this.api.eliminar(nivel, fila.registro.id).subscribe({
           next: () => {
-            this.snack.open('Línea eliminada', 'OK', { duration: 3000 });
+            this.toast.exito('Línea eliminada');
             this.recursos[nivel].reload();
           },
-          error: (e) => this.snack.open(mensajeError(e), 'Cerrar', { duration: 5000 }),
+          error: (e) => this.toast.error(mensajeError(e)),
         });
       });
   }

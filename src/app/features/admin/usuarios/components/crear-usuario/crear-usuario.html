@@ -47,9 +47,6 @@
       @if (form.controls.contrasena.invalid) { <mat-error>Mínimo 8 caracteres</mat-error> }
     </mat-form-field>
   </form>
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  }
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">

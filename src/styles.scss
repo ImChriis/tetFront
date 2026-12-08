@@ -64,3 +64,22 @@ body {
 
 // El visor de PDF ocupa todo el panel del diálogo, sin el relleno de Material
 .visor-pdf-panel .mat-mdc-dialog-surface { overflow: hidden; }
+
+// Toasts de core/services/toast.ts
+.toast-exito {
+  @include mat.snack-bar-overrides((
+    container-color: #157f3d,
+    supporting-text-color: #ffffff,
+    button-color: #ffffff,
+  ));
+}
+.toast-error {
+  @include mat.snack-bar-overrides((
+    container-color: #b42318,
+    supporting-text-color: #ffffff,
+    button-color: #ffffff,
+  ));
+}
+
+// Reserva el alto de la barra de carga de las tablas para que no salten al recargar
+.barra-carga { height: 4px; }

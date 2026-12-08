@@ -1,29 +1,33 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { Observable, filter, of } from 'rxjs';
+import { Observable, filter } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toast } from '../../../../../core/services/toast';
 import { TrabajosApi } from '../../../../../core/services/trabajos';
 import { Trabajo } from '../../../../../core/models/trabajo';
 import { mensajeError } from '../../../../../core/api';
 import { VisorPdf } from '../../../../../shared/components/visor-pdf/visor-pdf';
 import { Confirmar, DatosConfirmar } from '../../../components/confirmar/confirmar';
 
-/** Pide confirmación antes de publicar; retirarlo del sitio no la necesita. Emite solo si se confirma */
+/** Pide confirmación antes de publicar o de ocultar del sitio. Emite solo si se confirma */
 export function confirmarPublicacion(dialog: MatDialog, t: Trabajo, publicado: boolean): Observable<unknown> {
-  if (!publicado) return of(true);
-  return dialog
-    .open<Confirmar, DatosConfirmar, boolean>(Confirmar, {
-      data: {
+  const data: DatosConfirmar = publicado
+    ? {
         titulo: 'Publicar trabajo',
         mensaje: `"${t.titulo}" quedará visible para alumnos y visitantes en el repositorio, con su resumen y su trabajo completo.`,
         accion: 'Publicar',
         peligro: false,
-      },
-    })
+      }
+    : {
+        titulo: 'Ocultar trabajo',
+        mensaje: `"${t.titulo}" dejará de verse en el repositorio público. Podrás volver a publicarlo cuando quieras.`,
+        accion: 'Ocultar',
+      };
+  return dialog
+    .open<Confirmar, DatosConfirmar, boolean>(Confirmar, { data })
     .afterClosed()
     .pipe(filter(Boolean));
 }
@@ -41,7 +45,7 @@ export function confirmarPublicacion(dialog: MatDialog, t: Trabajo, publicado: b
 export class VistaPrevia {
   private readonly api = inject(TrabajosApi);
   private readonly dialog = inject(MatDialog);
-  private readonly snack = inject(MatSnackBar);
+  private readonly toast = inject(Toast);
   private readonly id = inject<{ id: number }>(MAT_DIALOG_DATA).id;
 
   protected readonly trabajo = rxResource({ params: () => this.id, stream: ({ params: id }) => this.api.obtener(id) });
@@ -81,11 +85,11 @@ export class VistaPrevia {
       next: () => {
         this.guardando.set(false);
         this.trabajo.update((v) => v && { ...v, publicado });
-        this.snack.open(publicado ? 'Trabajo publicado' : 'Trabajo retirado del sitio público', 'OK', { duration: 3000 });
+        this.toast.exito(publicado ? 'Trabajo publicado' : 'Trabajo retirado del sitio público');
       },
       error: (e) => {
         this.guardando.set(false);
-        this.snack.open(mensajeError(e), 'Cerrar', { duration: 5000 });
+        this.toast.error(mensajeError(e));
       },
     });
   }

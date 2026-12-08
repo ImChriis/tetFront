@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { confirmarCambios } from '../../../components/confirmar/confirmar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -9,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { CatalogosApi } from '../../../../../core/services/catalogos';
 import { LineaAmbito, LineaMatriz, LineaOperativa, LineaPotencial } from '../../../../../core/models/catalogos';
 import { mensajeError } from '../../../../../core/api';
+import { Toast } from '../../../../../core/services/toast';
 
 export type Nivel = 'matrices' | 'ambitos' | 'potenciales' | 'operativas';
 export type RegistroLinea = LineaMatriz | LineaAmbito | LineaPotencial | LineaOperativa;
@@ -70,7 +72,8 @@ export class CrearLinea {
   );
 
   protected readonly guardando = signal(false);
-  protected readonly error = signal('');
+  private readonly toast = inject(Toast);
+  private readonly dialog = inject(MatDialog);
 
   constructor() {
     effect(() => {
@@ -94,6 +97,10 @@ export class CrearLinea {
       this.form.markAllAsTouched();
       return;
     }
+    confirmarCambios(this.dialog, !!this.datos.registro).subscribe(() => this.enviar());
+  }
+
+  private enviar() {
     const v = this.form.getRawValue();
     const nombre = v.nombre.trim();
     const datos = {
@@ -109,7 +116,7 @@ export class CrearLinea {
     peticion.subscribe({
       next: () => this.ref.close(true),
       error: (e) => {
-        this.error.set(mensajeError(e));
+        this.toast.error(mensajeError(e));
         this.guardando.set(false);
       },
     });

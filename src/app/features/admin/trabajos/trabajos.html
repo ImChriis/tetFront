@@ -26,15 +26,16 @@
     }
   </div>
 
-  @if (resultado.isLoading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
+  <!-- Espacio fijo: la barra aparece al recargar sin mover la tabla -->
+  <div class="barra-carga">
+    @if (resultado.isLoading()) { <mat-progress-bar mode="indeterminate" /> }
+  </div>
 
   @if (resultado.error()) {
     <p class="aviso">No se pudo cargar la lista. <button mat-button (click)="resultado.reload()">Reintentar</button></p>
   } @else {
     <div class="tabla">
-      <table mat-table [dataSource]="trabajos()">
+      <table mat-table [dataSource]="trabajos()" [trackBy]="porId">
         <ng-container matColumnDef="anio">
           <th mat-header-cell *matHeaderCellDef>Año</th>
           <td mat-cell *matCellDef="let t" class="anio">{{ t.anio }}</td>

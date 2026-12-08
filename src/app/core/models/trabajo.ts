@@ -62,6 +62,9 @@ export interface Estadisticas {
   trabajos: number;
   facultades: number;
   carreras: number;
-  primer_anio: number | null;
+  matrices: number;
+  ambitos: number;
+  potenciales: number;
+  operativas: number;
   anios: number[];
 }

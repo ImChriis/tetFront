@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { Observable, filter, of } from 'rxjs';
 
 export interface DatosConfirmar {
   titulo: string;
@@ -26,4 +27,15 @@ export interface DatosConfirmar {
 })
 export class Confirmar {
   protected readonly datos = inject<DatosConfirmar>(MAT_DIALOG_DATA);
+}
+
+/** Al editar pide confirmación antes de guardar; al crear sigue directo. Emite solo si se puede guardar */
+export function confirmarCambios(dialog: MatDialog, editando: boolean): Observable<unknown> {
+  if (!editando) return of(true);
+  return dialog
+    .open<Confirmar, DatosConfirmar, boolean>(Confirmar, {
+      data: { titulo: 'Guardar cambios', mensaje: 'Los datos actuales se reemplazarán por los que editaste.', accion: 'Guardar', peligro: false },
+    })
+    .afterClosed()
+    .pipe(filter(Boolean));
 }

@@ -7,9 +7,10 @@
 </header>
 
 <section class="panel">
-  @if (usuarios.isLoading()) {
-    <mat-progress-bar mode="indeterminate" />
-  }
+  <!-- Espacio fijo: la barra aparece al recargar sin mover la tabla -->
+  <div class="barra-carga">
+    @if (usuarios.isLoading()) { <mat-progress-bar mode="indeterminate" /> }
+  </div>
   <div class="tabla">
     <table mat-table [dataSource]="usuarios.value()">
       <ng-container matColumnDef="nombre">

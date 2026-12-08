@@ -11,7 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toast } from '../../../core/services/toast';
 import { TrabajosApi } from '../../../core/services/trabajos';
 import { CatalogosApi } from '../../../core/services/catalogos';
 import { Auth } from '../../../core/services/auth';
@@ -33,7 +33,7 @@ import { VisorPdf } from '../../../shared/components/visor-pdf/visor-pdf';
 export class TrabajosAdmin {
   protected readonly api = inject(TrabajosApi);
   private readonly dialog = inject(MatDialog);
-  private readonly snack = inject(MatSnackBar);
+  private readonly toast = inject(Toast);
   protected readonly usuario = inject(Auth).usuario;
 
   protected readonly columnas = ['anio', 'titulo', 'carrera', 'archivos', 'estado', 'acciones'];
@@ -51,6 +51,8 @@ export class TrabajosAdmin {
   });
 
   protected readonly trabajos = computed(() => this.resultado.value()?.data ?? []);
+  // Reusa las filas al recargar en vez de recrearlas
+  protected readonly porId = (_: number, t: Trabajo) => t.id;
 
   private espera?: ReturnType<typeof setTimeout>;
 
@@ -82,7 +84,7 @@ export class TrabajosAdmin {
       .afterClosed()
       .subscribe((guardado) => {
         if (guardado) {
-          this.snack.open(trabajo ? 'Trabajo actualizado' : 'Trabajo creado', 'OK', { duration: 3000 });
+          this.toast.exito(trabajo ? 'Trabajo actualizado' : 'Trabajo creado');
           this.resultado.reload();
         }
       });
@@ -108,11 +110,11 @@ export class TrabajosAdmin {
   private cambiarPublicado(t: Trabajo, publicado: boolean) {
     this.api.publicar(t.id, publicado).subscribe({
       next: () => {
-        this.snack.open(publicado ? 'Trabajo publicado' : 'Trabajo retirado del sitio público', 'OK', { duration: 3000 });
+        this.toast.exito(publicado ? 'Trabajo publicado' : 'Trabajo retirado del sitio público');
         this.resultado.reload();
       },
       error: (e) => {
-        this.snack.open(mensajeError(e), 'Cerrar', { duration: 5000 });
+        this.toast.error(mensajeError(e));
         this.resultado.reload();
       },
     });
@@ -128,10 +130,10 @@ export class TrabajosAdmin {
         if (!ok) return;
         this.api.eliminar(trabajo.id).subscribe({
           next: () => {
-            this.snack.open('Trabajo eliminado', 'OK', { duration: 3000 });
+            this.toast.exito('Trabajo eliminado');
             this.resultado.reload();
           },
-          error: (e) => this.snack.open(mensajeError(e), 'Cerrar', { duration: 5000 }),
+          error: (e) => this.toast.error(mensajeError(e)),
         });
       });
   }

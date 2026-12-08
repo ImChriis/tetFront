@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toast } from '../../../core/services/toast';
 import { DashboardApi } from '../../../core/services/dashboard';
 import { Auth } from '../../../core/services/auth';
 import { CrearTrabajo } from '../trabajos/components/crear-trabajo/crear-trabajo';
@@ -28,7 +28,7 @@ export function topeEje(max: number) {
 export class Dashboard {
   private readonly api = inject(DashboardApi);
   private readonly dialog = inject(MatDialog);
-  private readonly snack = inject(MatSnackBar);
+  private readonly toast = inject(Toast);
   protected readonly usuario = inject(Auth).usuario;
 
   protected readonly datos = rxResource({ stream: () => this.api.obtener() });
@@ -73,7 +73,7 @@ export class Dashboard {
       .afterClosed()
       .subscribe((guardado) => {
         if (guardado) {
-          this.snack.open(id ? 'Trabajo actualizado' : 'Trabajo creado', 'OK', { duration: 3000 });
+          this.toast.exito(id ? 'Trabajo actualizado' : 'Trabajo creado');
           this.datos.reload();
         }
       });

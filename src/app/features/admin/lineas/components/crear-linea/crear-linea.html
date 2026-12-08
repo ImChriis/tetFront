@@ -49,9 +49,6 @@
       @if (form.controls.nombre.invalid) { <mat-error>Obligatorio, máximo {{ info.max }} caracteres</mat-error> }
     </mat-form-field>
   </form>
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  }
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">

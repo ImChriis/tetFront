@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { confirmarCambios } from '../../../components/confirmar/confirmar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -13,6 +14,7 @@ import { Persona } from '../../../../../core/models/trabajo';
 import { CatalogosApi } from '../../../../../core/services/catalogos';
 import { Auth } from '../../../../../core/services/auth';
 import { mensajeError } from '../../../../../core/api';
+import { Toast } from '../../../../../core/services/toast';
 
 const MAX_PDF = 20 * 1024 * 1024;
 // 12345678, 12.345.678 o V-12345678 (el backend normaliza puntos y espacios)
@@ -55,7 +57,8 @@ export class CrearTrabajo {
   protected readonly archivos = signal<Record<TipoPdf, File | null>>({ resumen: null, tesis: null });
   protected readonly actuales = signal<Record<TipoPdf, boolean>>({ resumen: false, tesis: false });
   protected readonly guardando = signal(false);
-  protected readonly error = signal('');
+  private readonly toast = inject(Toast);
+  private readonly dialog = inject(MatDialog);
 
   private readonly facultades = rxResource({ stream: () => this.catalogos.listar('facultades'), defaultValue: [] });
   private readonly carreras = rxResource({ stream: () => this.catalogos.listar('carreras'), defaultValue: [] });
@@ -131,10 +134,9 @@ export class CrearTrabajo {
     const archivo = input.files?.[0] ?? null;
     input.value = '';
     if (archivo && (archivo.type !== 'application/pdf' || archivo.size > MAX_PDF)) {
-      this.error.set(`El ${tipo} debe ser un PDF de máximo 20 MB.`);
+      this.toast.error(`El ${tipo} debe ser un PDF de máximo 20 MB.`);
       return;
     }
-    this.error.set('');
     this.archivos.update((a) => ({ ...a, [tipo]: archivo }));
   }
 
@@ -143,6 +145,10 @@ export class CrearTrabajo {
       this.form.markAllAsTouched();
       return;
     }
+    confirmarCambios(this.dialog, !!this.id).subscribe(() => this.enviar());
+  }
+
+  private enviar() {
     const { lineas, autores, tutores, ...campos } = this.form.getRawValue();
     const datos = new FormData();
     Object.entries(campos).forEach(([k, v]) => datos.append(k, String(v)));
@@ -155,11 +161,10 @@ export class CrearTrabajo {
     });
 
     this.guardando.set(true);
-    this.error.set('');
     this.api.guardar(datos, this.id).subscribe({
       next: () => this.ref.close(true),
       error: (e) => {
-        this.error.set(mensajeError(e));
+        this.toast.error(mensajeError(e));
         this.guardando.set(false);
       },
     });
